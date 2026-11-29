@@ -351,6 +351,12 @@ export type TipoAtendimento =
   | "radioterapia"
   | "outro";
 
+export type StatusAtendimento =
+  | "registrado"
+  | "em_andamento"
+  | "concluido"
+  | "cancelado";
+
 export const TIPOS_ATENDIMENTO: TipoAtendimento[] = [
   "consulta",
   "exame",
@@ -365,12 +371,14 @@ export interface Atendimento {
   id: string;
   pacienteId: string;
   tipo: TipoAtendimento;
+  status: StatusAtendimento;
   dataAtendimento: string;
   descricao: string;
   transporte?: string | null;
   criadoEm: string;
   atualizadoEm?: string;
   pacienteNome?: string;
+  areaNome?: string;
   criadoPorNome?: string;
 }
 
@@ -390,6 +398,7 @@ export interface AtendimentoCreateInput {
   dataAtendimento: string;
   descricao: string;
   transporte?: string | null;
+  status?: StatusAtendimento;
 }
 
 export type AtendimentoUpdateInput = AtendimentoCreateInput;

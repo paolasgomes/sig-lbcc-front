@@ -4,11 +4,10 @@ import { useState } from "react";
 import { DashboardLayout } from "@/components/layout/dashboard-layout";
 import { ProtectedRoute } from "@/components/auth/protected-route";
 import { usePacientes } from "@/hooks/use-pacientes";
-import { StatusPaciente } from "@/types";
+import { StatusPaciente, TIPOS_ATENDIMENTO } from "@/types";
 import { useCotacoes } from "@/hooks/use-cotacoes";
 import { useAtendimentos } from "@/hooks/use-atendimentos";
 import { getTipoAtendimentoLabel } from "@/lib/atendimentos-utils";
-import { TIPOS_ATENDIMENTO } from "@/types";
 import { isCotacaoVencida } from "@/lib/cotacoes-utils";
 import { Button } from "@/components/ui/button";
 import {
@@ -56,17 +55,14 @@ import {
   PieChart,
   Pie,
   Cell,
-  Legend,
-  LineChart,
-  Line,
 } from "recharts";
 
 const COLORS = [
-  "hsl(var(--chart-1))",
-  "hsl(var(--chart-2))",
-  "hsl(var(--chart-3))",
-  "hsl(var(--chart-4))",
-  "hsl(var(--chart-5))",
+  "#EAB308",
+  "#3B82F6",
+  "#22C55E",
+  "#F59E0B",
+  "#2563EB",
 ];
 
 export default function RelatoriosPage() {
@@ -120,7 +116,6 @@ export default function RelatoriosPage() {
 
   const cotacoesFiltradas = filtrarPorPeriodo(cotacoes);
 
-  // Estatisticas de pacientes por status
   const pacientesPorStatus = [
     {
       name: "Ativos",
@@ -136,13 +131,11 @@ export default function RelatoriosPage() {
     },
   ].filter((item) => item.value > 0);
 
-  // Atendimentos por tipo
   const atendimentosPorTipo = TIPOS_ATENDIMENTO.map((tipo) => ({
     name: getTipoAtendimentoLabel(tipo),
     value: atendimentosFiltrados.filter((a) => a.tipo === tipo).length,
   })).filter((item) => item.value > 0);
 
-  // Cotações por status do processo
   const cotacoesPorStatus = [
     {
       name: "Abertas",
@@ -155,22 +148,18 @@ export default function RelatoriosPage() {
       ).length,
     },
     {
-      name: "Prontas para análise",
+      name: "Prontas para anÃƒÆ’Ã‚Â¡lise",
       value: cotacoesFiltradas.filter(
         (c) => c.status === "pronta_para_analise",
       ).length,
     },
     {
       name: "Finalizadas",
-      value: cotacoesFiltradas.filter(
-        (c) => c.status === "finalizada",
-      ).length,
+      value: cotacoesFiltradas.filter((c) => c.status === "finalizada").length,
     },
     {
       name: "Canceladas",
-      value: cotacoesFiltradas.filter(
-        (c) => c.status === "cancelada",
-      ).length,
+      value: cotacoesFiltradas.filter((c) => c.status === "cancelada").length,
     },
   ].filter((item) => item.value > 0);
 
@@ -188,31 +177,38 @@ export default function RelatoriosPage() {
       isCotacaoVencida(c.dataValidade),
   ).length;
 
+  const statusAtendimentoLabel: Record<string, string> = {
+    registrado: "Registrado",
+    em_andamento: "Em andamento",
+    concluido: "ConcluÃƒÆ’Ã‚Â­do",
+    cancelado: "Cancelado",
+  };
+
   return (
     <ProtectedRoute allowedRoles={["admin", "gestor"]}>
       <DashboardLayout>
         <div className="flex flex-col gap-6">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h1 className="text-2xl font-bold tracking-tight">Relatorios</h1>
+              <h1 className="text-2xl font-bold tracking-tight">RelatÃƒÆ’Ã‚Â³rios</h1>
               <p className="text-muted-foreground">
-                Visualize estatisticas e indicadores do sistema
+                Visualize estatÃƒÆ’Ã‚Â­sticas e indicadores do sistema
               </p>
             </div>
           </div>
 
-          {/* Filtro de periodo */}
+          {/* Filtro de perÃƒÆ’Ã‚Â­odo */}
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Calendar className="h-5 w-5" />
-                Periodo de Analise
+                PerÃƒÆ’Ã‚Â­odo de AnÃƒÆ’Ã‚Â¡lise
               </CardTitle>
             </CardHeader>
             <CardContent>
               <FieldGroup className="flex flex-col gap-4 sm:flex-row sm:items-end">
                 <Field>
-                  <FieldLabel>Data Inicio</FieldLabel>
+                  <FieldLabel>Data Inicial</FieldLabel>
                   <Input
                     type="date"
                     value={periodoInicio}
@@ -221,7 +217,7 @@ export default function RelatoriosPage() {
                 </Field>
 
                 <Field>
-                  <FieldLabel>Data Fim</FieldLabel>
+                  <FieldLabel>Data Final</FieldLabel>
                   <Input
                     type="date"
                     value={periodoFim}
@@ -229,6 +225,139 @@ export default function RelatoriosPage() {
                   />
                 </Field>
               </FieldGroup>
+            </CardContent>
+          </Card>
+
+          {/* Estilo exclusivo de impressÃƒÆ’Ã‚Â£o */}
+          <style jsx global>{`
+            @media print {
+              body * {
+                visibility: hidden !important;
+              }
+
+              #relatorio-solicitacoes-gerais,
+              #relatorio-solicitacoes-gerais * {
+                visibility: visible !important;
+              }
+
+              #relatorio-solicitacoes-gerais {
+                position: absolute !important;
+                top: 0 !important;
+                left: 0 !important;
+                width: 100% !important;
+                border: none !important;
+                box-shadow: none !important;
+                background: white !important;
+                color: black !important;
+              }
+
+              #relatorio-solicitacoes-gerais th {
+                background: #1e3a5f !important;
+                color: white !important;
+                print-color-adjust: exact;
+                -webkit-print-color-adjust: exact;
+              }
+
+              #relatorio-solicitacoes-gerais .nao-imprimir {
+                display: none !important;
+              }
+            }
+          `}</style>
+
+          {/* RF_S7 - RelatÃƒÆ’Ã‚Â³rio de SolicitaÃƒÆ’Ã‚Â§ÃƒÆ’Ã‚Âµes Gerais */}
+          <Card id="relatorio-solicitacoes-gerais" className="border">
+            <CardHeader>
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <CardTitle className="flex items-center gap-2">
+                    <FileText className="h-5 w-5" />
+                    RelatÃƒÆ’Ã‚Â³rio de SolicitaÃƒÆ’Ã‚Â§ÃƒÆ’Ã‚Âµes Gerais
+                  </CardTitle>
+                  <CardDescription>
+                    LIGA DE BATAGUASSU CONTRA O CÃƒÆ’Ã¢â‚¬Å¡NCER ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â SIG-LBCC
+                  </CardDescription>
+                </div>
+
+                <Button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="nao-imprimir"
+                >
+                  <Download className="mr-2 h-4 w-4" />
+                  Imprimir / Salvar PDF
+                </Button>
+              </div>
+            </CardHeader>
+
+            <CardContent>
+              <div className="mb-4 space-y-1 text-sm">
+                <p>
+                  <strong>PerÃƒÆ’Ã‚Â­odo:</strong>{" "}
+                  {format(parseISO(periodoInicio), "dd/MM/yyyy")} atÃƒÆ’Ã‚Â©{" "}
+                  {format(parseISO(periodoFim), "dd/MM/yyyy")}
+                </p>
+                <p>
+                  <strong>Data de geraÃƒÆ’Ã‚Â§ÃƒÆ’Ã‚Â£o:</strong>{" "}
+                  {format(new Date(), "dd/MM/yyyy 'ÃƒÆ’Ã‚Â s' HH:mm", {
+                    locale: ptBR,
+                  })}
+                </p>
+                <p>
+                  <strong>Total de solicitaÃƒÆ’Ã‚Â§ÃƒÆ’Ã‚Âµes:</strong>{" "}
+                  {atendimentosFiltrados.length}
+                </p>
+              </div>
+
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Paciente</TableHead>
+                      <TableHead>Data</TableHead>
+                      <TableHead>ÃƒÆ’Ã‚Ârea</TableHead>
+                      <TableHead>Tipo de atendimento</TableHead>
+                      <TableHead>Status</TableHead>
+                    </TableRow>
+                  </TableHeader>
+
+                  <TableBody>
+                    {atendimentosFiltrados.length > 0 ? (
+                      atendimentosFiltrados.map((atendimento) => (
+                        <TableRow key={atendimento.id}>
+                          <TableCell className="font-medium">
+                            {atendimento.pacienteNome || "NÃƒÆ’Ã‚Â£o informado"}
+                          </TableCell>
+                          <TableCell>
+                            {format(
+                              parseISO(atendimento.dataAtendimento),
+                              "dd/MM/yyyy",
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            {atendimento.areaNome || "NÃƒÆ’Ã‚Â£o informada"}
+                          </TableCell>
+                          <TableCell>
+                            {getTipoAtendimentoLabel(atendimento.tipo)}
+                          </TableCell>
+                          <TableCell>
+                            {statusAtendimentoLabel[atendimento.status] ||
+                              "NÃƒÆ’Ã‚Â£o informado"}
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    ) : (
+                      <TableRow>
+                        <TableCell
+                          colSpan={5}
+                          className="py-6 text-center"
+                        >
+                          Nenhuma solicitaÃƒÆ’Ã‚Â§ÃƒÆ’Ã‚Â£o encontrada no perÃƒÆ’Ã‚Â­odo.
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
             </CardContent>
           </Card>
 
@@ -244,9 +373,11 @@ export default function RelatoriosPage() {
               <CardContent>
                 <div className="text-2xl font-bold">{pacientes.length}</div>
                 <p className="text-xs text-muted-foreground">
-                  {pacientes.filter(
-                    (p) => p.status === StatusPaciente.ATIVO,
-                  ).length}{" "}
+                  {
+                    pacientes.filter(
+                      (p) => p.status === StatusPaciente.ATIVO,
+                    ).length
+                  }{" "}
                   ativos
                 </p>
               </CardContent>
@@ -255,7 +386,7 @@ export default function RelatoriosPage() {
             <Card>
               <CardHeader className="flex flex-row items-center justify-between pb-2">
                 <CardTitle className="text-sm font-medium">
-                  Atendimentos no Periodo
+                  Atendimentos no PerÃƒÆ’Ã‚Â­odo
                 </CardTitle>
                 <ClipboardList className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
@@ -264,7 +395,7 @@ export default function RelatoriosPage() {
                   {atendimentosFiltrados.length}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  no período selecionado
+                  no perÃƒÆ’Ã‚Â­odo selecionado
                 </p>
               </CardContent>
             </Card>
@@ -272,7 +403,7 @@ export default function RelatoriosPage() {
             <Card>
               <CardHeader className="flex flex-row items-center justify-between pb-2">
                 <CardTitle className="text-sm font-medium">
-                  Cotacoes no Periodo
+                  CotaÃƒÆ’Ã‚Â§ÃƒÆ’Ã‚Âµes no PerÃƒÆ’Ã‚Â­odo
                 </CardTitle>
                 <FileText className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
@@ -289,34 +420,34 @@ export default function RelatoriosPage() {
             <Card>
               <CardHeader className="flex flex-row items-center justify-between pb-2">
                 <CardTitle className="text-sm font-medium">
-                  Cotações Vencidas
+                  CotaÃƒÆ’Ã‚Â§ÃƒÆ’Ã‚Âµes Vencidas
                 </CardTitle>
                 <TrendingUp className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">{cotacoesVencidas}</div>
                 <p className="text-xs text-muted-foreground">
-                  Cotações não canceladas com validade expirada
+                  CotaÃƒÆ’Ã‚Â§ÃƒÆ’Ã‚Âµes nÃƒÆ’Ã‚Â£o canceladas com validade expirada
                 </p>
               </CardContent>
             </Card>
           </div>
 
-          {/* Graficos */}
+          {/* GrÃƒÆ’Ã‚Â¡ficos */}
           <div className="grid gap-6 md:grid-cols-2">
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <BarChart3 className="h-5 w-5" />
-                  Atendimentos por Área
+                  Atendimentos por ÃƒÆ’Ã‚Ârea
                 </CardTitle>
                 <CardDescription>
-                  Distribuição de atendimentos por área de serviço
+                  DistribuiÃƒÆ’Ã‚Â§ÃƒÆ’Ã‚Â£o de atendimentos por ÃƒÆ’Ã‚Â¡rea de serviÃƒÆ’Ã‚Â§o
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="flex h-75 items-center justify-center text-muted-foreground">
-                  Dados por área não disponíveis para atendimentos.
+                  Dados por ÃƒÆ’Ã‚Â¡rea nÃƒÆ’Ã‚Â£o disponÃƒÆ’Ã‚Â­veis para atendimentos.
                 </div>
               </CardContent>
             </Card>
@@ -325,7 +456,7 @@ export default function RelatoriosPage() {
               <CardHeader>
                 <CardTitle>Pacientes por Status</CardTitle>
                 <CardDescription>
-                  Distribuicao atual de pacientes por status
+                  DistribuiÃƒÆ’Ã‚Â§ÃƒÆ’Ã‚Â£o atual de pacientes por status
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -351,7 +482,6 @@ export default function RelatoriosPage() {
                           />
                         ))}
                       </Pie>
-
                       <Tooltip
                         contentStyle={{
                           backgroundColor: "hsl(var(--card))",
@@ -373,7 +503,7 @@ export default function RelatoriosPage() {
               <CardHeader>
                 <CardTitle>Atendimentos por Tipo</CardTitle>
                 <CardDescription>
-                  Tipos de atendimentos no período
+                  Tipos de atendimentos no perÃƒÆ’Ã‚Â­odo
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -399,7 +529,6 @@ export default function RelatoriosPage() {
                           />
                         ))}
                       </Pie>
-
                       <Tooltip
                         contentStyle={{
                           backgroundColor: "hsl(var(--card))",
@@ -411,7 +540,7 @@ export default function RelatoriosPage() {
                   </ResponsiveContainer>
                 ) : (
                   <div className="flex h-75 items-center justify-center text-muted-foreground">
-                    Nenhum atendimento no periodo selecionado.
+                    Nenhum atendimento no perÃƒÆ’Ã‚Â­odo selecionado.
                   </div>
                 )}
               </CardContent>
@@ -419,9 +548,9 @@ export default function RelatoriosPage() {
 
             <Card>
               <CardHeader>
-                <CardTitle>Cotacoes por Status</CardTitle>
+                <CardTitle>CotaÃƒÆ’Ã‚Â§ÃƒÆ’Ã‚Âµes por Status</CardTitle>
                 <CardDescription>
-                  Status das cotacoes no periodo
+                  Status das cotaÃƒÆ’Ã‚Â§ÃƒÆ’Ã‚Âµes no perÃƒÆ’Ã‚Â­odo
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -432,16 +561,13 @@ export default function RelatoriosPage() {
                         strokeDasharray="3 3"
                         className="stroke-muted"
                       />
-
                       <XAxis type="number" className="text-xs" />
-
                       <YAxis
                         dataKey="name"
                         type="category"
                         className="text-xs"
                         width={120}
                       />
-
                       <Tooltip
                         contentStyle={{
                           backgroundColor: "hsl(var(--card))",
@@ -449,17 +575,16 @@ export default function RelatoriosPage() {
                           borderRadius: "var(--radius)",
                         }}
                       />
-
                       <Bar
                         dataKey="value"
-                        fill="hsl(var(--chart-2))"
+                        fill="var(--chart-2)"
                         radius={[0, 4, 4, 0]}
                       />
                     </BarChart>
                   </ResponsiveContainer>
                 ) : (
                   <div className="flex h-75 items-center justify-center text-muted-foreground">
-                    Nenhuma cotacao no periodo selecionado.
+                    Nenhuma cotaÃƒÆ’Ã‚Â§ÃƒÆ’Ã‚Â£o no perÃƒÆ’Ã‚Â­odo.
                   </div>
                 )}
               </CardContent>
@@ -469,9 +594,9 @@ export default function RelatoriosPage() {
           {/* Tabela resumo de pacientes */}
           <Card>
             <CardHeader>
-              <CardTitle>Resumo por Diagnostico</CardTitle>
+              <CardTitle>Resumo por DiagnÃƒÆ’Ã‚Â³stico</CardTitle>
               <CardDescription>
-                Distribuicao de pacientes por tipo de cancer
+                DistribuiÃƒÆ’Ã‚Â§ÃƒÆ’Ã‚Â£o de pacientes por tipo de cÃƒÆ’Ã‚Â¢ncer
               </CardDescription>
             </CardHeader>
 
@@ -480,7 +605,7 @@ export default function RelatoriosPage() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Diagnostico</TableHead>
+                      <TableHead>DiagnÃƒÆ’Ã‚Â³stico</TableHead>
                       <TableHead className="text-center">
                         Quantidade
                       </TableHead>
@@ -496,7 +621,6 @@ export default function RelatoriosPage() {
                             acc[p.diagnostico] =
                               (acc[p.diagnostico] || 0) + 1;
                           }
-
                           return acc;
                         },
                         {} as Record<string, number>,
@@ -510,13 +634,15 @@ export default function RelatoriosPage() {
                             <TableCell className="font-medium">
                               {diagnostico}
                             </TableCell>
-
                             <TableCell className="text-center">
                               {count}
                             </TableCell>
-
                             <TableCell className="text-center">
-                              {((count / pacientes.length) * 100).toFixed(1)}%
+                              {(
+                                (count / pacientes.length) *
+                                100
+                              ).toFixed(1)}
+                              %
                             </TableCell>
                           </TableRow>
                         ));

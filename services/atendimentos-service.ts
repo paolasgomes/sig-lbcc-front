@@ -7,12 +7,14 @@ import type {
   AtendimentoCreateInput,
   AtendimentoUpdateInput,
   TipoAtendimento,
+  StatusAtendimento,
 } from "@/types";
 
 export interface ApiAtendimentoDTO {
   id: string;
   paciente_id: string;
   tipo: string;
+  status?: string;
   data_atendimento: string;
   descricao: string;
   transporte?: string | null;
@@ -20,6 +22,7 @@ export interface ApiAtendimentoDTO {
   updated_at?: string | null;
   created_by?: string | null;
   pacientes?: { id: string; nome: string } | null;
+  areas?: { id: string; nome: string } | null;
 }
 
 interface ApiErrorBody {
@@ -52,12 +55,14 @@ export function mapApiAtendimentoToAtendimento(
     id: dto.id,
     pacienteId: dto.paciente_id,
     tipo: dto.tipo as TipoAtendimento,
+    status: (dto.status ?? "registrado") as StatusAtendimento,
     dataAtendimento: dto.data_atendimento,
     descricao: dto.descricao ?? "",
     transporte: dto.transporte ?? "",
     criadoEm: dto.created_at,
     atualizadoEm: dto.updated_at ?? undefined,
     pacienteNome: dto.pacientes?.nome,
+    areaNome: dto.areas?.nome,
   };
 }
 
@@ -67,6 +72,7 @@ function mapAtendimentoToApiPayload(
   return {
     paciente_id: dados.pacienteId,
     tipo: dados.tipo,
+    status: dados.status,
     data_atendimento: dados.dataAtendimento,
     descricao: dados.descricao,
     transporte: dados.transporte ?? null,

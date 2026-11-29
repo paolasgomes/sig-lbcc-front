@@ -14,7 +14,7 @@ import {
   Bell,
   Activity,
   AlertTriangle,
-  // BarChart3,
+  BarChart3,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/auth-context";
@@ -58,13 +58,13 @@ const navItems: NavItem[] = [
     allowedRoles: ROLES_ATENDIMENTOS_E_COTACOES,
   },
   {
-    label: "Usuários",
+    label: "UsuÃ¡rios",
     href: "/usuarios",
     icon: Users,
     perfilMinimo: PERFIS_GESTAO_BASE,
   },
   {
-    label: "Cotações",
+    label: "CotaÃ§Ãµes",
     href: "/cotacoes",
     icon: FileText,
     allowedRoles: ROLES_ATENDIMENTOS_E_COTACOES,
@@ -76,13 +76,13 @@ const navItems: NavItem[] = [
   allowedRoles: ROLES_ORDEM_FORNECIMENTO,
 },
   {
-    label: "Divergências",
+    label: "DivergÃªncias",
     href: "/divergencias",
     icon: AlertTriangle,
     allowedRoles: ROLES_ORDEM_FORNECIMENTO,
   },
   {
-    label: "Áreas",
+    label: "Ãreas",
     href: "/areas",
     icon: MapPin,
     perfilMinimo: PERFIS_GESTAO_BASE,
@@ -100,28 +100,28 @@ const navItems: NavItem[] = [
     perfilMinimo: PERFIS_GESTAO_BASE,
   },
   {
-    label: "Calendário útil",
+    label: "CalendÃ¡rio Ãºtil",
     href: "/calendario",
     icon: CalendarDays,
     perfilMinimo: [PerfilUsuario.GESTOR],
   },
   {
-    label: "Notificações",
+    label: "NotificaÃ§Ãµes",
     href: "/notificacoes",
     icon: Bell,
   },
   {
-    label: "Operação da automação",
+    label: "OperaÃ§Ã£o da automaÃ§Ã£o",
     href: "/operacao",
     icon: Activity,
     perfilMinimo: [PerfilUsuario.GESTOR],
   },
-  // {
-  //   label: "Relatórios",
-  //   href: "/relatorios",
-  //   icon: BarChart3,
-  //   allowedRoles: ROLES_GESTAO_COMPLETA,
-  // },
+   {
+    label: "RelatÃ³rios",
+    href: "/relatorios",
+    icon:BarChart3,
+    allowedRoles: ROLES_GESTAO_COMPLETA,
+  },
 ];
 
 export function AppSidebar() {
@@ -184,7 +184,7 @@ export function AppSidebar() {
             Bataguassu - MS
           </p>
           <p className="text-xs text-sidebar-foreground/50">
-            Versão 1.0.0
+            VersÃ£o 1.0.0
           </p>
         </div>
       </div>
