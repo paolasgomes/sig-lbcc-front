@@ -1,3 +1,4 @@
+﻿
 "use client";
 
 import Link from "next/link";
@@ -58,31 +59,31 @@ const navItems: NavItem[] = [
     allowedRoles: ROLES_ATENDIMENTOS_E_COTACOES,
   },
   {
-    label: "UsuÃ¡rios",
+    label: "Usuários",
     href: "/usuarios",
     icon: Users,
     perfilMinimo: PERFIS_GESTAO_BASE,
   },
   {
-    label: "CotaÃ§Ãµes",
+    label: "Cotações",
     href: "/cotacoes",
     icon: FileText,
     allowedRoles: ROLES_ATENDIMENTOS_E_COTACOES,
   },
   {
-  label: "Ordens",
-  href: "/fornecimento",
-  icon: FileText,
-  allowedRoles: ROLES_ORDEM_FORNECIMENTO,
-},
+    label: "Ordens",
+    href: "/fornecimento",
+    icon: FileText,
+    allowedRoles: ROLES_ORDEM_FORNECIMENTO,
+  },
   {
-    label: "DivergÃªncias",
+    label: "Divergências e Cancelamentos",
     href: "/divergencias",
     icon: AlertTriangle,
     allowedRoles: ROLES_ORDEM_FORNECIMENTO,
   },
   {
-    label: "Ãreas",
+    label: "Áreas",
     href: "/areas",
     icon: MapPin,
     perfilMinimo: PERFIS_GESTAO_BASE,
@@ -100,26 +101,26 @@ const navItems: NavItem[] = [
     perfilMinimo: PERFIS_GESTAO_BASE,
   },
   {
-    label: "CalendÃ¡rio Ãºtil",
+    label: "Calendário útil",
     href: "/calendario",
     icon: CalendarDays,
     perfilMinimo: [PerfilUsuario.GESTOR],
   },
   {
-    label: "NotificaÃ§Ãµes",
+    label: "Notificações",
     href: "/notificacoes",
     icon: Bell,
   },
   {
-    label: "OperaÃ§Ã£o da automaÃ§Ã£o",
+    label: "Operação da automação",
     href: "/operacao",
     icon: Activity,
     perfilMinimo: [PerfilUsuario.GESTOR],
   },
-   {
-    label: "RelatÃ³rios",
+  {
+    label: "Relatórios",
     href: "/relatorios",
-    icon:BarChart3,
+    icon: BarChart3,
     allowedRoles: ROLES_GESTAO_COMPLETA,
   },
 ];
@@ -138,7 +139,7 @@ export function AppSidebar() {
   return (
     <aside className="flex h-screen w-64 flex-col bg-sidebar text-sidebar-foreground">
       <div className="flex h-16 items-center gap-3 border-b border-sidebar-border px-6">
-        <div className="flex items-center justify-center rounded-xl mx-auto">
+        <div className="mx-auto flex items-center justify-center rounded-xl">
           <Image
             src={Logo}
             alt="Logo LBCC"
@@ -184,7 +185,7 @@ export function AppSidebar() {
             Bataguassu - MS
           </p>
           <p className="text-xs text-sidebar-foreground/50">
-            VersÃ£o 1.0.0
+            Versão 1.0.0
           </p>
         </div>
       </div>
