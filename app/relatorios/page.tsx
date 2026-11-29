@@ -5,6 +5,7 @@ import { useState } from "react";
 import { DashboardLayout } from "@/components/layout/dashboard-layout";
 import { ProtectedRoute } from "@/components/auth/protected-route";
 import { useRelatorioPorPeriodo } from "@/hooks/use-relatorios";
+import { useAtendimentos } from "@/hooks/use-atendimentos";
 import { isCotacaoVencida } from "@/lib/cotacoes-utils";
 import {
   Card,
@@ -115,6 +116,12 @@ export default function RelatoriosPage() {
     isError,
     error,
   } = useRelatorioPorPeriodo(periodoInicio, periodoFim);
+
+  const { atendimentos: atendimentosGerais } = useAtendimentos();
+  const solicitacoesGerais = atendimentosGerais.filter((item) => {
+    const data = item.dataAtendimento?.slice(0, 10);
+    return Boolean(data && data >= periodoInicio && data <= periodoFim);
+  });
 
   const resumo = relatorio?.resumo;
 
@@ -570,7 +577,7 @@ const handleImprimir = () => {
     <ProtectedRoute allowedRoles={["admin", "gestor"]}>
       <DashboardLayout>
         <div id="relatorio-print" className="flex flex-col gap-6">
-          <style jsx global>{`
+          <style>{`
             .print-report {
               display: none;
             }
@@ -1105,6 +1112,98 @@ const handleImprimir = () => {
               </CardContent>
             </Card>
 
+            {/* RF_S7 - Relatório de Solicitações Gerais */}
+            <style>{`
+              @media print {
+                body * { visibility: hidden !important; }
+                #relatorio-solicitacoes-gerais,
+                #relatorio-solicitacoes-gerais * {
+                  visibility: visible !important;
+                }
+                #relatorio-solicitacoes-gerais {
+                  position: absolute !important;
+                  top: 0 !important;
+                  left: 0 !important;
+                  width: 100% !important;
+                  background: white !important;
+                  color: black !important;
+                }
+                #relatorio-solicitacoes-gerais .nao-imprimir {
+                  display: none !important;
+                }
+              }
+            `}</style>
+            <Card id="relatorio-solicitacoes-gerais">
+              <CardHeader>
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <CardTitle className="flex items-center gap-2">
+                      <FileText className="h-5 w-5" />
+                      Relatório de Solicitações Gerais
+                    </CardTitle>
+                    <CardDescription>
+                      Liga de Bataguassu Contra o Câncer
+                    </CardDescription>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      Período: {formatarData(periodoInicio)} até {formatarData(periodoFim)}
+                    </p>
+                  </div>
+                  <Button className="nao-imprimir" variant="outline" onClick={() => window.print()}>
+                    <Printer className="mr-2 h-4 w-4" />
+                    Imprimir / Salvar PDF
+                  </Button>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Paciente</TableHead>
+                        <TableHead>Data</TableHead>
+                        <TableHead>Área</TableHead>
+                        <TableHead>Tipo de atendimento</TableHead>
+                        <TableHead>Status</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {solicitacoesGerais.length > 0 ? (
+                        solicitacoesGerais.map((item) => (
+                          <TableRow key={item.id}>
+                            <TableCell className="font-medium">
+                              {item.pacienteNome || "Não informado"}
+                            </TableCell>
+                            <TableCell>
+                              {item.dataAtendimento
+                                ? format(new Date(`${item.dataAtendimento.slice(0, 10)}T00:00:00`), "dd/MM/yyyy")
+                                : "—"}
+                            </TableCell>
+                            <TableCell>{item.areaNome || "Não informada"}</TableCell>
+                            <TableCell>
+                              {TIPO_ATENDIMENTO_LABELS[item.tipo] || item.tipo || "—"}
+                            </TableCell>
+                            <TableCell>
+                              {STATUS_LABELS[item.status] ||
+                                ({ registrado: "Registrado", concluido: "Concluído", cancelado: "Cancelado" } as Record<string, string>)[item.status] ||
+                                "Em andamento"}
+                            </TableCell>
+                          </TableRow>
+                        ))
+                      ) : (
+                        <TableRow>
+                          <TableCell colSpan={5} className="py-6 text-center text-muted-foreground">
+                            Nenhuma solicitação encontrada no período.
+                          </TableCell>
+                        </TableRow>
+                      )}
+                    </TableBody>
+                  </Table>
+                </div>
+                <p className="mt-4 text-sm text-muted-foreground">
+                  Total de solicitações: {solicitacoesGerais.length}
+                </p>
+              </CardContent>
+            </Card>
             {isLoading && (
               <p className="text-sm text-muted-foreground">
                 Carregando relatório...
