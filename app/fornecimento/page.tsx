@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/tabs";
 
 import { ListaOrdensTransporte } from "@/components/transporte/lista-ordens-transporte";
+import { ConsultaOrdens } from "@/components/fornecimento/consulta-ordens";
 import { DashboardLayout } from "@/components/layout/dashboard-layout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -279,6 +280,8 @@ export default function FornecimentoPage() {
                     <TabsTrigger value="transporte">
                         Ordens de Transporte
                     </TabsTrigger>
+                    <TabsTrigger value="consulta">Consultar ordens</TabsTrigger>
+                    <TabsTrigger value="atencao">Exigem atenção</TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="fornecimento">
@@ -674,6 +677,8 @@ export default function FornecimentoPage() {
                 <TabsContent value="transporte">
                     <ListaOrdensTransporte />
                 </TabsContent>
+                <TabsContent value="consulta"><ConsultaOrdens /></TabsContent>
+                <TabsContent value="atencao"><ConsultaOrdens atencao /></TabsContent>
             </Tabs>
         </DashboardLayout>
     );
