@@ -1,6 +1,9 @@
 ﻿
 import { useQuery } from "@tanstack/react-query";
-import { buscarRelatorioPorPeriodo } from "@/services/relatorios-service";
+import {
+    buscarRelatorioPorPeriodo,
+    buscarRelatorioDeOrdens,
+} from "@/services/relatorios-service";
 
 export function useRelatorioPorPeriodo(
     dataInicio: string,
@@ -13,3 +16,18 @@ export function useRelatorioPorPeriodo(
         staleTime: 1000 * 60 * 5,
     });
     }
+
+export function useRelatorioDeOrdens(
+    filtros: import("@/services/relatorios-service").FiltrosRelatorioOrdens,
+) {
+    return useQuery({
+        queryKey: ["relatorio-ordens", filtros],
+        queryFn: () => buscarRelatorioDeOrdens(filtros),
+        enabled: Boolean(
+            filtros.data_inicio &&
+            filtros.data_fim &&
+            filtros.data_inicio <= filtros.data_fim
+        ),
+        staleTime: 1000 * 60 * 5,
+    });
+}
