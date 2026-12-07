@@ -43,3 +43,36 @@ export async function buscarRelatorioPorPeriodo(
 
     return data;
 }
+
+export interface RelatorioOrdensResponse {
+    periodo: {
+        data_inicio: string;
+        data_fim: string;
+    };
+    resumo: {
+        total_of: number;
+        total_ot: number;
+        total_ordens: number;
+    };
+    ordens_fornecimento: Record<string, any>[];
+    ordens_transporte: Record<string, any>[];
+}
+
+export interface FiltrosRelatorioOrdens {
+    data_inicio: string;
+    data_fim: string;
+    fornecedor_id?: string;
+    area_id?: string;
+    status?: string;
+}
+
+export async function buscarRelatorioDeOrdens(
+    filtros: FiltrosRelatorioOrdens,
+): Promise<RelatorioOrdensResponse> {
+    const { data } = await api.get<RelatorioOrdensResponse>(
+        "/relatorios/ordens",
+        { params: filtros },
+    );
+
+    return data;
+}
