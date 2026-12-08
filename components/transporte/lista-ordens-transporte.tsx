@@ -41,6 +41,10 @@ type CamposEdicao = {
   observacoes: string;
 };
 
+interface ListaOrdensTransporteProps {
+  ordemIdDestacada?: string;
+}
+
 function camposDaOrdem(ordem: OrdemTransporte): CamposEdicao {
   return {
     veiculo_placa: ordem.veiculo_placa ?? "",
@@ -94,7 +98,9 @@ function formatarStatus(status: string): string {
   return nomes[status.toLowerCase()] ?? status;
 }
 
-export function ListaOrdensTransporte() {
+export function ListaOrdensTransporte({
+  ordemIdDestacada,
+}: ListaOrdensTransporteProps) {
   const { usuario } = useAuth();
   const { ordens, isLoading, error, refetch } =
     useOrdensDeTransporte();
@@ -197,6 +203,10 @@ export function ListaOrdensTransporte() {
     );
   }
 
+  const ordemDestacadaEncontrada = ordemIdDestacada
+    ? ordens.some((ordem) => ordem.id === ordemIdDestacada)
+    : true;
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -216,6 +226,15 @@ export function ListaOrdensTransporte() {
           Atualizar
         </Button>
       </div>
+
+      {ordemIdDestacada && !ordemDestacadaEncontrada && (
+        <Alert>
+          <AlertDescription>
+            A ordem indicada pela notificação não foi encontrada na listagem.
+            Atualize a lista ou verifique se a ordem ainda está disponível.
+          </AlertDescription>
+        </Alert>
+      )}
 
       {ordemEditando && campos && (
         <Card>
@@ -352,62 +371,120 @@ export function ListaOrdensTransporte() {
                 </TableHeader>
 
                 <TableBody>
-                  {ordens.map((ordem) => (
-                    <TableRow key={ordem.id}>
-                      <TableCell className="font-medium">
-                        {ordem.numero}
-                      </TableCell>
-                      <TableCell>{ordem.cotacao_id}</TableCell>
-                      <TableCell>{formatarStatus(ordem.status)}</TableCell>
-                      <TableCell>{ordem.veiculo_placa ?? "-"}</TableCell>
-                      <TableCell>{ordem.tipo_combustivel ?? "-"}</TableCell>
-                      <TableCell>
-                        {ordem.quantidade_autorizada ?? "-"}
-                      </TableCell>
-                      <TableCell>{ordem.posto_abastecimento ?? "-"}</TableCell>
-                      <TableCell>
-                        <div className="flex flex-wrap gap-2">
-                          {ehGestor && ordem.status.toLowerCase() === "pendente" ? (
-                            <Button type="button" size="sm" variant="outline" onClick={() => iniciarEdicao(ordem)}>
-                              <Pencil className="mr-2 h-4 w-4" />Editar
-                            </Button>
-                          ) : null}
-                          {!['finalizada', 'cancelada', 'vencida'].includes(ordem.status.toLowerCase()) ? (
-                            <Button type="button" size="sm" variant={ordemUtilizacaoId === ordem.id ? "default" : "outline"} onClick={() => setOrdemUtilizacaoId((current) => current === ordem.id ? null : ordem.id)}>
-                              {ordemUtilizacaoId === ordem.id ? "Ocultar painel" : "Registrar utilização"}
-                            </Button>
-                          ) : null}
-                            {(usuario?.perfil === "gestor" ||
-                            usuario?.perfil === "operador") &&
-                            !["finalizada", "cancelada", "vencida"].includes(
-                              ordem.status.toLowerCase()
-                            ) &&
-                            (cancelamentos.some(
-                              (solicitacao) =>
-                                solicitacao.status === "solicitada" &&
-                                solicitacao.ordem_transporte_id === ordem.id
-                            ) ? (
-                              <Button variant="outline" size="sm" disabled>
-                                Aguardando decisão do gestor
+                  {ordens.map((ordem) => {
+                    const estaDestacada = ordem.id === ordemIdDestacada;
+
+                    return (
+                      <TableRow
+                        key={ordem.id}
+                        className={
+                          estaDestacada
+                            ? "bg-primary/10 ring-1 ring-inset ring-primary"
+                            : undefined
+                        }
+                      >
+                        <TableCell className="font-medium">
+                          <div className="flex flex-col gap-1">
+                            <span>{ordem.numero}</span>
+                            {estaDestacada && (
+                              <span className="text-xs font-semibold text-primary">
+                                Ordem relacionada à notificação
+                              </span>
+                            )}
+                          </div>
+                        </TableCell>
+                        <TableCell>{ordem.cotacao_id}</TableCell>
+                        <TableCell>{formatarStatus(ordem.status)}</TableCell>
+                        <TableCell>{ordem.veiculo_placa ?? "-"}</TableCell>
+                        <TableCell>{ordem.tipo_combustivel ?? "-"}</TableCell>
+                        <TableCell>
+                          {ordem.quantidade_autorizada ?? "-"}
+                        </TableCell>
+                        <TableCell>{ordem.posto_abastecimento ?? "-"}</TableCell>
+                        <TableCell>
+                          <div className="flex flex-wrap gap-2">
+                            {ehGestor && ordem.status.toLowerCase() === "pendente" ? (
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={() => iniciarEdicao(ordem)}
+                              >
+                                <Pencil className="mr-2 h-4 w-4" />
+                                Editar
                               </Button>
-                            ) : (
-                              <CancelamentoOrdemModal
-                                ordemId={ordem.id}
-                                tipoOrdem="OT"
-                              />
-                            ))}
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
+                            ) : null}
+
+                            {!["finalizada", "cancelada", "vencida"].includes(
+                              ordem.status.toLowerCase(),
+                            ) ? (
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant={
+                                  ordemUtilizacaoId === ordem.id
+                                    ? "default"
+                                    : "outline"
+                                }
+                                onClick={() =>
+                                  setOrdemUtilizacaoId((current) =>
+                                    current === ordem.id ? null : ordem.id,
+                                  )
+                                }
+                              >
+                                {ordemUtilizacaoId === ordem.id
+                                  ? "Ocultar painel"
+                                  : "Registrar utilização"}
+                              </Button>
+                            ) : null}
+
+                            {(usuario?.perfil === "gestor" ||
+                              usuario?.perfil === "operador") &&
+                              !["finalizada", "cancelada", "vencida"].includes(
+                                ordem.status.toLowerCase(),
+                              ) &&
+                              (cancelamentos.some(
+                                (solicitacao) =>
+                                  solicitacao.status === "solicitada" &&
+                                  solicitacao.ordem_transporte_id === ordem.id,
+                              ) ? (
+                                <Button variant="outline" size="sm" disabled>
+                                  Aguardando decisão do gestor
+                                </Button>
+                              ) : (
+                                <CancelamentoOrdemModal
+                                  ordemId={ordem.id}
+                                  tipoOrdem="OT"
+                                />
+                              ))}
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
                 </TableBody>
               </Table>
             </div>
           )}
-          {ordemUtilizacaoId ? (() => {
-            const selecionada = ordens.find((item) => item.id === ordemUtilizacaoId);
-            return selecionada ? <div className="mt-5"><ComprovacaoOTPanel ordem={selecionada} podeRegistrar={ehGestor || usuario?.perfil === "operador"} /></div> : null;
-          })() : null}
+
+          {ordemUtilizacaoId
+            ? (() => {
+                const selecionada = ordens.find(
+                  (item) => item.id === ordemUtilizacaoId,
+                );
+
+                return selecionada ? (
+                  <div className="mt-5">
+                    <ComprovacaoOTPanel
+                      ordem={selecionada}
+                      podeRegistrar={
+                        ehGestor || usuario?.perfil === "operador"
+                      }
+                    />
+                  </div>
+                ) : null;
+              })()
+            : null}
         </CardContent>
       </Card>
     </div>

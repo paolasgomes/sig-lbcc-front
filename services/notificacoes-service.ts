@@ -4,6 +4,11 @@ import { getFriendlyApiError } from "@/lib/api-errors";
 
 export interface NotificacaoDados {
   ordem?: { id: string; numero: string };
+  ordem_id?: string;
+  tipo_ordem?: string;
+  solicitacao_id?: string;
+  motivo?: string;
+  solicitado_por?: string;
   paciente?: { id: string; nome: string };
   fornecedor?: { id: string; nome: string };
   cotacao?: { id: string; numero: string };
@@ -11,7 +16,6 @@ export interface NotificacaoDados {
   status_prazo?: string | null;
   link?: string;
 }
-
 export interface NotificacaoInterna {
   id: string;
   destinatarioId: string;
@@ -76,15 +80,24 @@ function getApiErrorMessage(error: unknown, fallback: string): string {
   return getFriendlyApiError(error, fallback);
 }
 
+
 export async function listarNotificacoes(options: {
   apenasNaoLidas?: boolean;
   incluirArquivadas?: boolean;
+  dataInicio?: string;
+  dataFim?: string;
+  tipo?: string;
+  situacao?: "todas" | "lida" | "nao_lida";
 } = {}): Promise<NotificacaoInterna[]> {
   try {
     const response = await api.get<ApiNotificacaoInternaDTO[]>("/notificacoes", {
       params: {
         apenas_nao_lidas: options.apenasNaoLidas ?? false,
         incluir_arquivadas: options.incluirArquivadas ?? false,
+        data_inicio: options.dataInicio || undefined,
+        data_fim: options.dataFim || undefined,
+        tipo: options.tipo || undefined,
+        situacao: options.situacao ?? "todas",
       },
     });
 

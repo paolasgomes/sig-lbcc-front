@@ -7,9 +7,14 @@ import {
   marcarNotificacaoComoLida,
 } from "@/services/notificacoes-service";
 
+
 export function useNotificacoes(options: {
   apenasNaoLidas?: boolean;
   incluirArquivadas?: boolean;
+  dataInicio?: string;
+  dataFim?: string;
+  tipo?: string;
+  situacao?: "todas" | "lida" | "nao_lida";
 } = {}) {
   const query = useQuery({
     queryKey: ["notificacoes", options],

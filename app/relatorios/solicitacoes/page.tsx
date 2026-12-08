@@ -23,7 +23,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { FileText, Printer } from "lucide-react";
+import { Download, FileText, Printer } from "lucide-react";
+import { RelatorioPDF } from "@/lib/relatorios/pdf-utils";
 
 const STATUS_LABELS: Record<string, string> = {
   aberta: "Aberta",
@@ -66,6 +67,41 @@ export default function RelatorioSolicitacoesPage() {
     return Boolean(data && data >= periodoInicio && data <= periodoFim);
   });
 
+  const handleExportarPDF = () => {
+    try {
+      const pdf = new RelatorioPDF({
+        titulo: "Relatório de Solicitações Gerais",
+        periodo: `${formatarData(periodoInicio)} até ${formatarData(periodoFim)}`,
+        orientacao: "portrait",
+      });
+
+      const linhas = solicitacoes.length > 0
+        ? solicitacoes.map((item) => [
+            String(item.pacienteNome || "Não informado"),
+            item.dataAtendimento ? formatarData(item.dataAtendimento) : "—",
+            String(item.areaNome || "Não informada"),
+            String(TIPO_ATENDIMENTO_LABELS[item.tipo] || item.tipo || "—"),
+            String(STATUS_LABELS[item.status] || "Em andamento"),
+          ])
+        : [["Nenhuma solicitação encontrada no período.", "—", "—", "—", "—"]];
+
+      pdf.adicionarSecao(
+        "1. Solicitações registradas",
+        ["Paciente", "Data", "Área", "Tipo de atendimento", "Status"],
+        linhas,
+      );
+
+      pdf.adicionarObservacao(
+        `Total de solicitações: ${solicitacoes.length}`,
+      );
+
+      pdf.salvar(`Relatorio_Solicitacoes_${periodoInicio}_${periodoFim}.pdf`);
+    } catch (error) {
+      console.error("Erro ao gerar PDF:", error);
+      alert("Não foi possível gerar o PDF. Verifique o console.");
+    }
+  };
+
   return (
     <ProtectedRoute allowedRoles={["admin", "gestor"]}>
       <DashboardLayout>
@@ -76,10 +112,20 @@ export default function RelatorioSolicitacoesPage() {
               description="Consulta das solicitações registradas no sistema"
               backHref="/relatorios"
               actions={
-                <Button variant="outline" onClick={() => window.print()}>
-                  <Printer className="mr-2 h-4 w-4" />
-                  Imprimir / Salvar PDF
-                </Button>
+                <>
+                  <Button
+                    variant="outline"
+                    onClick={handleExportarPDF}
+                    disabled={isLoading}
+                  >
+                    <Download className="mr-2 h-4 w-4" />
+                    Exportar PDF
+                  </Button>
+                  <Button variant="outline" onClick={() => window.print()}>
+                    <Printer className="mr-2 h-4 w-4" />
+                    Imprimir
+                  </Button>
+                </>
               }
             />
           </div>
