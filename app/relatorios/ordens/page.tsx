@@ -52,6 +52,7 @@ import {
   CalendarDays,
 } from "lucide-react";
 import type { FiltrosRelatorioOrdens } from "@/services/relatorios-service";
+import { RelatorioPDF } from "@/lib/relatorios/pdf-utils";
 
 const STATUS: { value: string; label: string }[] = [
   { value: "rascunho", label: "Rascunho (OF)" },
@@ -204,68 +205,84 @@ export default function RelatorioOrdensPage() {
     ordensOF.reduce((total: number, ordem: any) => total + (ordem.cancelamentos?.length || 0), 0) +
     ordensOT.reduce((total: number, ordem: any) => total + (ordem.cancelamentos?.length || 0), 0);
 
-  async function exportarPDF() {
-    if (!relatorio.data) return;
+  function criarRelatorioPDF() {
+    if (!relatorio.data) return null;
 
-    const { jsPDF } = await import("jspdf");
-    const { default: autoTable } = await import("jspdf-autotable");
+    const periodo = `${dataFormatada(relatorio.data.periodo.data_inicio)} até ${dataFormatada(relatorio.data.periodo.data_fim)}`;
 
-    const doc = new jsPDF({ orientation: "landscape" });
-    const periodo = `${dataFormatada(relatorio.data.periodo.data_inicio)} a ${dataFormatada(relatorio.data.periodo.data_fim)}`;
-
-    doc.setFontSize(15);
-    doc.text("LIGA DE BATAGUASSU CONTRA O CÂNCER", 14, 15);
-    doc.setFontSize(12);
-    doc.text("RELATÓRIO DE ORDENS", 14, 23);
-    doc.setFontSize(9);
-    doc.text(`Período: ${periodo}`, 14, 30);
-    doc.text(
-      `Total: ${totais.total_ordens} | OF: ${totais.total_of} | OT: ${totais.total_ot}`,
-      14,
-      36,
-    );
-
-    autoTable(doc, {
-      startY: 42,
-      head: [["Tipo", "Número", "Paciente", "Fornecedor", "Emissão", "Status", "Valor"]],
-      body: [
-        ...ordensOF.map((ordem: any) => [
-          "OF",
-          ordem.numero || "—",
-          nomePaciente(ordem),
-          nomeFornecedor(ordem),
-          dataFormatada(ordem.data_emissao),
-          STATUS_LABELS[ordem.status] || ordem.status || "—",
-          moeda(ordem.valor_total),
-        ]),
-        ...ordensOT.map((ordem: any) => [
-          "OT",
-          ordem.numero || "—",
-          nomePaciente(ordem),
-          nomeFornecedor(ordem),
-          dataFormatada(ordem.data_emissao),
-          STATUS_LABELS[ordem.status] || ordem.status || "—",
-          "Não informado",
-        ]),
-      ],
-      styles: { fontSize: 8 },
-      headStyles: { fillColor: [37, 99, 235] },
+    const pdf = new RelatorioPDF({
+      titulo: "Relatório de Ordens",
+      periodo,
+      orientacao: "landscape",
     });
 
-    let y = (doc as any).lastAutoTable?.finalY || 45;
-    y += 10;
+    pdf.adicionarSecao(
+      "1. Resumo das ordens",
+      ["Indicador", "Quantidade"],
+      [
+        ["Total de ordens", String(totais.total_ordens)],
+        ["Ordens de fornecimento (OF)", String(totais.total_of)],
+        ["Ordens de transporte (OT)", String(totais.total_ot)],
+      ],
+    );
 
-    doc.setFontSize(10);
-    doc.text(`Comprovações de OF: ${totalComprovacoes}`, 14, y);
-    doc.text(`Utilizações de voucher: ${totalUtilizacoes}`, 100, y);
-    doc.text(`Divergências: ${totalDivergencias}`, 190, y);
-    doc.text(`Cancelamentos: ${totalCancelamentos}`, 14, y + 7);
+    const linhasOrdens = [
+      ...ordensOF.map((ordem) => [
+        "OF",
+        String(ordem.numero || "—"),
+        String(nomePaciente(ordem)),
+        String(nomeFornecedor(ordem)),
+        dataFormatada(ordem.data_emissao),
+        String(STATUS_LABELS[ordem.status] || ordem.status || "—"),
+        String(moeda(ordem.valor_total)),
+      ]),
+      ...ordensOT.map((ordem) => [
+        "OT",
+        String(ordem.numero || "—"),
+        String(nomePaciente(ordem)),
+        String(nomeFornecedor(ordem)),
+        dataFormatada(ordem.data_emissao),
+        String(STATUS_LABELS[ordem.status] || ordem.status || "—"),
+        "Não informado",
+      ]),
+    ];
 
-    doc.save(`Relatorio_Ordens_${dataInicio}_${dataFim}.pdf`);
+    const linhasTabela = linhasOrdens.length > 0
+      ? linhasOrdens
+      : [["—", "Nenhuma ordem encontrada.", "—", "—", "—", "—", "—"]];
+
+    pdf.adicionarSecao(
+      "2. Ordens de fornecimento e transporte",
+      ["Tipo", "Número", "Paciente", "Fornecedor", "Emissão", "Status", "Valor"],
+      linhasTabela,
+    );
+
+    pdf.adicionarSecao(
+      "3. Indicadores operacionais",
+      ["Indicador", "Quantidade"],
+      [
+        ["Comprovações de OF", String(totalComprovacoes)],
+        ["Utilizações de voucher", String(totalUtilizacoes)],
+        ["Divergências", String(totalDivergencias)],
+        ["Cancelamentos", String(totalCancelamentos)],
+      ],
+    );
+
+    return pdf;
+  }
+
+  function exportarPDF() {
+    const pdf = criarRelatorioPDF();
+    if (!pdf) return;
+
+    pdf.salvar(`Relatorio_Ordens_${dataInicio}_${dataFim}.pdf`);
   }
 
   function imprimir() {
-    window.print();
+    const pdf = criarRelatorioPDF();
+    if (!pdf) return;
+
+    pdf.imprimir();
   }
 
   return (
@@ -540,7 +557,7 @@ export default function RelatorioOrdensPage() {
                           </TableHeader>
                           <TableBody>
                             {ordensOF.length ? (
-                              ordensOF.map((ordem: any) => {
+                              ordensOF.map((ordem) => {
                                 const detalhes = detalhesOrdem(ordem, "OF");
                                 return (
                                   <TableRow key={ordem.id}>
@@ -611,7 +628,7 @@ export default function RelatorioOrdensPage() {
                           </TableHeader>
                           <TableBody>
                             {ordensOT.length ? (
-                              ordensOT.map((ordem: any) => {
+                              ordensOT.map((ordem) => {
                                 const detalhes = detalhesOrdem(ordem, "OT");
                                 return (
                                   <TableRow key={ordem.id}>

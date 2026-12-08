@@ -3,6 +3,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import {
     Eye,
     FileText,
@@ -103,6 +104,15 @@ type OrdenacaoOrdem =
     | "numero_decrescente";
 
 export default function FornecimentoPage() {
+    const searchParams = useSearchParams();
+
+    const abaInicial =
+        searchParams.get("aba") === "transporte"
+            ? "transporte"
+            : "fornecimento";
+
+    const ordemTransporteId = searchParams.get("ordem") ?? undefined;
+
     const {
         ordens,
         isLoading,
@@ -271,7 +281,11 @@ export default function FornecimentoPage() {
 
     return (
         <DashboardLayout>
-            <Tabs defaultValue="fornecimento" className="space-y-6">
+            <Tabs
+                key={abaInicial}
+                defaultValue={abaInicial}
+                className="space-y-6"
+            >
                 <TabsList>
                     <TabsTrigger value="fornecimento">
                         Ordens de Fornecimento
@@ -280,13 +294,18 @@ export default function FornecimentoPage() {
                     <TabsTrigger value="transporte">
                         Ordens de Transporte
                     </TabsTrigger>
-                    <TabsTrigger value="consulta">Consultar ordens</TabsTrigger>
-                    <TabsTrigger value="atencao">Exigem atenção</TabsTrigger>
+
+                    <TabsTrigger value="consulta">
+                        Consultar ordens
+                    </TabsTrigger>
+
+                    <TabsTrigger value="atencao">
+                        Exigem atenção
+                    </TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="fornecimento">
                     <div className="space-y-6">
-                        {/* Filtros */}
                         <Card>
                             <CardContent className="pt-6">
                                 <div className="flex flex-col gap-4 md:flex-row">
@@ -312,27 +331,13 @@ export default function FornecimentoPage() {
                                         </SelectTrigger>
 
                                         <SelectContent>
-                                            <SelectItem value="todos">
-                                                Todos os status
-                                            </SelectItem>
-                                            <SelectItem value="rascunho">
-                                                Rascunho
-                                            </SelectItem>
-                                            <SelectItem value="enviada">
-                                                Enviada
-                                            </SelectItem>
-                                            <SelectItem value="em_entrega">
-                                                Em entrega
-                                            </SelectItem>
-                                            <SelectItem value="entregue">
-                                                Entregue
-                                            </SelectItem>
-                                            <SelectItem value="finalizada">
-                                                Finalizada
-                                            </SelectItem>
-                                            <SelectItem value="cancelada">
-                                                Cancelada
-                                            </SelectItem>
+                                            <SelectItem value="todos">Todos os status</SelectItem>
+                                            <SelectItem value="rascunho">Rascunho</SelectItem>
+                                            <SelectItem value="enviada">Enviada</SelectItem>
+                                            <SelectItem value="em_entrega">Em entrega</SelectItem>
+                                            <SelectItem value="entregue">Entregue</SelectItem>
+                                            <SelectItem value="finalizada">Finalizada</SelectItem>
+                                            <SelectItem value="cancelada">Cancelada</SelectItem>
                                         </SelectContent>
                                     </Select>
 
@@ -345,18 +350,10 @@ export default function FornecimentoPage() {
                                         </SelectTrigger>
 
                                         <SelectContent>
-                                            <SelectItem value="mais_recentes">
-                                                Mais recentes
-                                            </SelectItem>
-                                            <SelectItem value="mais_antigas">
-                                                Mais antigas
-                                            </SelectItem>
-                                            <SelectItem value="numero_crescente">
-                                                Número crescente
-                                            </SelectItem>
-                                            <SelectItem value="numero_decrescente">
-                                                Número decrescente
-                                            </SelectItem>
+                                            <SelectItem value="mais_recentes">Mais recentes</SelectItem>
+                                            <SelectItem value="mais_antigas">Mais antigas</SelectItem>
+                                            <SelectItem value="numero_crescente">Número crescente</SelectItem>
+                                            <SelectItem value="numero_decrescente">Número decrescente</SelectItem>
                                         </SelectContent>
                                     </Select>
 
@@ -369,18 +366,10 @@ export default function FornecimentoPage() {
                                         </SelectTrigger>
 
                                         <SelectContent>
-                                            <SelectItem value="todos">
-                                                Todos os prazos
-                                            </SelectItem>
-                                            <SelectItem value="normal">
-                                                Normal
-                                            </SelectItem>
-                                            <SelectItem value="proxima_expiracao">
-                                                Próxima à expiração
-                                            </SelectItem>
-                                            <SelectItem value="atrasada">
-                                                Atrasada
-                                            </SelectItem>
+                                            <SelectItem value="todos">Todos os prazos</SelectItem>
+                                            <SelectItem value="normal">Normal</SelectItem>
+                                            <SelectItem value="proxima_expiracao">Próxima à expiração</SelectItem>
+                                            <SelectItem value="atrasada">Atrasada</SelectItem>
                                         </SelectContent>
                                     </Select>
 
@@ -393,70 +382,49 @@ export default function FornecimentoPage() {
                                         </SelectTrigger>
 
                                         <SelectContent>
-                                            <SelectItem value="todos">
-                                                Todos os envios
-                                            </SelectItem>
-                                            <SelectItem value="nao_enviado">
-                                                Não enviado
-                                            </SelectItem>
-                                            <SelectItem value="pendente">
-                                                Envio pendente
-                                            </SelectItem>
-                                            <SelectItem value="enviando">
-                                                Enviando
-                                            </SelectItem>
-                                            <SelectItem value="enviado">
-                                                Email enviado
-                                            </SelectItem>
-                                            <SelectItem value="falhou_retentando">
-                                                Falha — retentando
-                                            </SelectItem>
-                                            <SelectItem value="falhou_definitivo">
-                                                Falha no envio
-                                            </SelectItem>
+                                            <SelectItem value="todos">Todos os envios</SelectItem>
+                                            <SelectItem value="nao_enviado">Não enviado</SelectItem>
+                                            <SelectItem value="pendente">Envio pendente</SelectItem>
+                                            <SelectItem value="enviando">Enviando</SelectItem>
+                                            <SelectItem value="enviado">Email enviado</SelectItem>
+                                            <SelectItem value="falhou_retentando">Falha — retentando</SelectItem>
+                                            <SelectItem value="falhou_definitivo">Falha no envio</SelectItem>
                                         </SelectContent>
                                     </Select>
                                 </div>
                             </CardContent>
                         </Card>
 
-                        {/* Erro ao carregar */}
                         {error && (
                             <Card>
                                 <CardContent className="pt-6">
                                     <p className="text-sm text-destructive">
-                                        Erro ao carregar as ordens de
-                                        fornecimento: {String(error)}
+                                        Erro ao carregar as ordens de fornecimento: {String(error)}
                                     </p>
                                 </CardContent>
                             </Card>
                         )}
 
-                        {/* Erro ao confirmar recebimento */}
                         {confirmError && (
                             <Card>
                                 <CardContent className="pt-6">
                                     <p className="text-sm text-destructive">
-                                        Erro ao confirmar recebimento:{" "}
-                                        {String(confirmError)}
+                                        Erro ao confirmar recebimento: {String(confirmError)}
                                     </p>
                                 </CardContent>
                             </Card>
                         )}
 
-                        {/* Erro ao reenviar email */}
                         {resendError && (
                             <Card>
                                 <CardContent className="pt-6">
                                     <p className="text-sm text-destructive">
-                                        Erro ao reenviar o email:{" "}
-                                        {String(resendError)}
+                                        Erro ao reenviar o email: {String(resendError)}
                                     </p>
                                 </CardContent>
                             </Card>
                         )}
 
-                        {/* Listagem */}
                         <Card>
                             <CardContent className="p-0">
                                 <Table>
@@ -468,21 +436,15 @@ export default function FornecimentoPage() {
                                             <TableHead>Valor total</TableHead>
                                             <TableHead>Status</TableHead>
                                             <TableHead>Prazo</TableHead>
-                                            <TableHead className="text-right">
-                                                Ações
-                                            </TableHead>
+                                            <TableHead className="text-right">Ações</TableHead>
                                         </TableRow>
                                     </TableHeader>
 
                                     <TableBody>
                                         {isLoading ? (
                                             <TableRow>
-                                                <TableCell
-                                                    colSpan={7}
-                                                    className="py-8 text-center"
-                                                >
-                                                    Carregando ordens de
-                                                    fornecimento...
+                                                <TableCell colSpan={7} className="py-8 text-center">
+                                                    Carregando ordens de fornecimento...
                                                 </TableCell>
                                             </TableRow>
                                         ) : filteredOrdens.length === 0 ? (
@@ -511,38 +473,24 @@ export default function FornecimentoPage() {
                                                             </span>
 
                                                             <span className="text-xs text-muted-foreground">
-                                                                Cotação #
-                                                                {ordem.cotacao_id.slice(
-                                                                    0,
-                                                                    8,
-                                                                )}
+                                                                Cotação #{ordem.cotacao_id.slice(0, 8)}
                                                             </span>
                                                         </div>
                                                     </TableCell>
 
-                                                    <TableCell>
-                                                        {getFornecedorNome(ordem)}
-                                                    </TableCell>
+                                                    <TableCell>{getFornecedorNome(ordem)}</TableCell>
+
+                                                    <TableCell>{formatDate(ordem.data_emissao)}</TableCell>
 
                                                     <TableCell>
-                                                        {formatDate(ordem.data_emissao)}
-                                                    </TableCell>
-
-                                                    <TableCell>
-                                                        {formatCurrency(
-                                                            Number(ordem.valor_total),
-                                                        )}
+                                                        {formatCurrency(Number(ordem.valor_total))}
                                                     </TableCell>
 
                                                     <TableCell>
                                                         <div className="flex flex-col items-start gap-1">
-                                                            <StatusBadge
-                                                                status={ordem.status}
-                                                            />
+                                                            <StatusBadge status={ordem.status} />
                                                             <span className="text-xs text-muted-foreground">
-                                                                {formatStatusEnvio(
-                                                                    ordem.status_envio,
-                                                                )}
+                                                                {formatStatusEnvio(ordem.status_envio)}
                                                             </span>
                                                         </div>
                                                     </TableCell>
@@ -550,94 +498,58 @@ export default function FornecimentoPage() {
                                                     <TableCell>
                                                         <div className="flex flex-col gap-1">
                                                             <span>
-                                                                {formatDateOnly(
-                                                                    ordem.data_previsao_entrega,
-                                                                )}
+                                                                {formatDateOnly(ordem.data_previsao_entrega)}
                                                             </span>
-                                                            <StatusBadge
-                                                                status={
-                                                                    ordem.status_prazo ??
-                                                                    "normal"
-                                                                }
-                                                            />
+                                                            <StatusBadge status={ordem.status_prazo ?? "normal"} />
                                                         </div>
                                                     </TableCell>
 
                                                     <TableCell className="text-right">
                                                         <TableActions>
-                                                            {/* Visualizar */}
                                                             <Button
                                                                 asChild
                                                                 variant="ghost"
                                                                 size="icon"
                                                                 title="Visualizar ordem"
                                                             >
-                                                                <Link
-                                                                    href={`/fornecimento/${ordem.id}`}
-                                                                >
+                                                                <Link href={`/fornecimento/${ordem.id}`}>
                                                                     <Eye className="h-4 w-4" />
                                                                 </Link>
                                                             </Button>
 
-                                                            {/* Confirmar recebimento */}
-                                                            {ordem.status.toLowerCase() ===
-                                                                "enviada" && (
+                                                            {ordem.status.toLowerCase() === "enviada" && (
                                                                 <Button
                                                                     type="button"
                                                                     variant="ghost"
                                                                     size="icon"
                                                                     title="Confirmar recebimento"
                                                                     disabled={isConfirming}
-                                                                    onClick={() =>
-                                                                        handleConfirmarRecebimento(
-                                                                            ordem.id,
-                                                                        )
-                                                                    }
+                                                                    onClick={() => handleConfirmarRecebimento(ordem.id)}
                                                                 >
                                                                     <CheckCircle
-                                                                        className={`h-4 w-4 ${
-                                                                            isConfirming
-                                                                                ? "animate-pulse"
-                                                                                : ""
-                                                                        }`}
+                                                                        className={`h-4 w-4 ${isConfirming ? "animate-pulse" : ""}`}
                                                                     />
                                                                 </Button>
                                                             )}
 
-                                                            {/* Gerar PDF */}
                                                             <Button
                                                                 type="button"
                                                                 variant="ghost"
                                                                 size="icon"
                                                                 title="Baixar PDF da ordem"
                                                                 aria-label="Baixar PDF da ordem"
-                                                                disabled={
-                                                                    downloadingId ===
-                                                                    ordem.id
-                                                                }
-                                                                onClick={() =>
-                                                                    void handleDownloadPdf(
-                                                                        ordem.id,
-                                                                    )
-                                                                }
+                                                                disabled={downloadingId === ordem.id}
+                                                                onClick={() => void handleDownloadPdf(ordem.id)}
                                                             >
-                                                                {downloadingId ===
-                                                                ordem.id ? (
+                                                                {downloadingId === ordem.id ? (
                                                                     <FileText className="h-4 w-4 animate-pulse" />
                                                                 ) : (
                                                                     <Download className="h-4 w-4" />
                                                                 )}
                                                             </Button>
 
-                                                            {/* Reenviar ordem */}
-                                                            {usuario?.perfil ===
-                                                                "gestor" &&
-                                                                [
-                                                                    "rascunho",
-                                                                    "enviada",
-                                                                ].includes(
-                                                                    ordem.status,
-                                                                ) && (
+                                                            {usuario?.perfil === "gestor" &&
+                                                                ["rascunho", "enviada"].includes(ordem.status) && (
                                                                     <Button
                                                                         type="button"
                                                                         variant="ghost"
@@ -646,18 +558,9 @@ export default function FornecimentoPage() {
                                                                         aria-label="Reenviar email com PDF"
                                                                         disabled={
                                                                             isReenviandoEmail ||
-                                                                            [
-                                                                                "pendente",
-                                                                                "enviando",
-                                                                            ].includes(
-                                                                                ordem.status_envio,
-                                                                            )
+                                                                            ["pendente", "enviando"].includes(ordem.status_envio)
                                                                         }
-                                                                        onClick={() =>
-                                                                            void handleReenviarEmail(
-                                                                                ordem.id,
-                                                                            )
-                                                                        }
+                                                                        onClick={() => void handleReenviarEmail(ordem.id)}
                                                                     >
                                                                         <Mail className="h-4 w-4" />
                                                                     </Button>
@@ -675,10 +578,16 @@ export default function FornecimentoPage() {
                 </TabsContent>
 
                 <TabsContent value="transporte">
-                    <ListaOrdensTransporte />
+                    <ListaOrdensTransporte ordemIdDestacada={ordemTransporteId} />
                 </TabsContent>
-                <TabsContent value="consulta"><ConsultaOrdens /></TabsContent>
-                <TabsContent value="atencao"><ConsultaOrdens atencao /></TabsContent>
+
+                <TabsContent value="consulta">
+                    <ConsultaOrdens />
+                </TabsContent>
+
+                <TabsContent value="atencao">
+                    <ConsultaOrdens atencao />
+                </TabsContent>
             </Tabs>
         </DashboardLayout>
     );

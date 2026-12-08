@@ -56,7 +56,7 @@ import {
   Cell,
 } from "recharts";
 import { Button } from "@/components/ui/button";
-
+import { RelatorioPDF } from "@/lib/relatorios/pdf-utils";
 const COLORS = [
   "#2563eb",
   "#16a34a",
@@ -255,184 +255,47 @@ export default function RelatoriosPage() {
 
 const handleExportarPDF = async () => {
   try {
-    const { jsPDF } = await import("jspdf");
-    const { default: autoTable } = await import("jspdf-autotable");
-
-    const doc = new jsPDF({
-      orientation: "portrait",
-      unit: "mm",
-      format: "a4",
+    const pdf = new RelatorioPDF({
+      titulo: "Relatório Consolidado por Período",
+      periodo: `${formatarData(periodoInicio)} até ${formatarData(periodoFim)}`,
+      orientacao: "portrait",
     });
-
-    const azul = [23, 54, 93] as [number, number, number];
-    const cinza = [241, 245, 249] as [number, number, number];
-
-    let y = 18;
-
-    // Cabeçalho institucional
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(15);
-    doc.setTextColor(...azul);
-    doc.text("LIGA DE BATAGUASSU CONTRA O CÂNCER", 105, y, {
-      align: "center",
-    });
-
-    y += 8;
-    doc.setFontSize(12);
-    doc.text("RELATÓRIO CONSOLIDADO POR PERÍODO", 105, y, {
-      align: "center",
-    });
-
-    y += 6;
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(8);
-    doc.setTextColor(100, 116, 139);
-    doc.text(
-      "SIG-LBCC — Sistema de Gestão da Liga de Bataguassu Contra o Câncer",
-      105,
-      y,
-      { align: "center" },
-    );
-
-    y += 4;
-    doc.setDrawColor(...azul);
-    doc.setLineWidth(0.8);
-    doc.line(14, y, 196, y);
-
-    y += 9;
-    doc.setFillColor(238, 242, 247);
-    doc.rect(14, y - 5, 182, 16, "F");
-
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(9);
-    doc.setTextColor(31, 41, 55);
-    doc.text(
-      `Período analisado: ${formatarData(periodoInicio)} até ${formatarData(periodoFim)}`,
-      18,
-      y + 1,
-    );
-
-    doc.setFont("helvetica", "normal");
-    doc.text(
-      `Data de geração: ${format(new Date(), "dd/MM/yyyy 'às' HH:mm")}`,
-      18,
-      y + 6,
-    );
-
-    y += 18;
-
-    // Cria uma seção com tabela e controla a paginação.
-    const adicionarSecao = (
-      titulo: string,
-      cabecalho: string[],
-      linhas: string[][],
-    ) => {
-      if (y > 255) {
-        doc.addPage();
-        y = 20;
-      }
-
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(11);
-      doc.setTextColor(...azul);
-      doc.text(titulo, 14, y);
-
-      y += 3;
-
-      autoTable(doc, {
-        startY: y,
-        head: [cabecalho],
-        body: linhas,
-        theme: "grid",
-        margin: { left: 14, right: 14 },
-        headStyles: {
-          fillColor: azul,
-          textColor: [255, 255, 255],
-          fontStyle: "bold",
-          fontSize: 8,
-        },
-        bodyStyles: {
-          fontSize: 8,
-          textColor: [31, 41, 55],
-          cellPadding: 2.5,
-          overflow: "linebreak",
-        },
-        alternateRowStyles: {
-          fillColor: cinza,
-        },
-        styles: {
-          lineColor: [203, 213, 225],
-          lineWidth: 0.2,
-          valign: "middle",
-        },
-        rowPageBreak: "avoid",
-      });
-
-      y = (doc as typeof doc & {
-        lastAutoTable: { finalY: number };
-      }).lastAutoTable.finalY + 9;
-    };
-
-    const adicionarObservacao = (texto: string) => {
-      const linhas = doc.splitTextToSize(texto, 180);
-
-      if (y + linhas.length * 4 > 275) {
-        doc.addPage();
-        y = 20;
-      }
-
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(8);
-      doc.setTextColor(71, 85, 105);
-      doc.text(linhas, 14, y);
-
-      y += linhas.length * 4 + 4;
-    };
 
     // 1. Indicadores gerais
-    adicionarSecao("1. Indicadores gerais", ["Indicador", "Quantidade"], [
+    pdf.adicionarSecao("1. Indicadores gerais", ["Indicador", "Quantidade"], [
       ["Pacientes com atendimentos", String(resumo?.total_pacientes ?? 0)],
       ["Atendimentos realizados", String(resumo?.total_atendimentos ?? 0)],
       ["Cotações", String(resumo?.total_cotacoes ?? 0)],
       ["Cotações ativas", String(cotacoesAtivas)],
       ["Cotações canceladas", String(cotacoesCanceladas)],
       ["Cotações vencidas", String(cotacoesVencidas)],
-      [
-        "Ordens de fornecimento",
-        String(resumo?.total_ordens_fornecimento ?? 0),
-      ],
-      [
-        "Ordens de transporte",
-        String(resumo?.total_ordens_transporte ?? 0),
-      ],
+      ["Ordens de fornecimento", String(resumo?.total_ordens_fornecimento ?? 0)],
+      ["Ordens de transporte", String(resumo?.total_ordens_transporte ?? 0)],
       ["Divergências identificadas", String(resumo?.total_divergencias ?? 0)],
-      [
-        "Cancelamentos aprovados",
-        String(resumo?.total_cancelamentos_aprovados ?? 0),
-      ],
+      ["Cancelamentos aprovados", String(resumo?.total_cancelamentos_aprovados ?? 0)],
     ]);
 
     // 2. Indicadores financeiros
-    adicionarSecao("2. Indicadores financeiros", ["Descrição", "Valor"], [
+    pdf.adicionarSecao("2. Indicadores financeiros", ["Descrição", "Valor"], [
       ["Valor total de fornecimento", formatarMoeda(valorFornecimento)],
       ["Valor total de transporte", formatarMoeda(valorTransporte)],
       ["Valor geral", formatarMoeda(valorTotal)],
     ]);
 
     if (resumo?.valor_total_geral_parcial) {
-      adicionarObservacao(
+      pdf.adicionarObservacao(
         "Observação: o valor geral é parcial, pois existem ordens de transporte sem valor calculado.",
       );
     }
 
     if (resumo?.ordens_transporte_sem_valor_calculado) {
-      adicionarObservacao(
+      pdf.adicionarObservacao(
         `Ordens de transporte sem valor calculado: ${resumo.ordens_transporte_sem_valor_calculado}.`,
       );
     }
 
     // 3. Atendimentos por área
-    adicionarSecao(
+    pdf.adicionarSecao(
       "3. Atendimentos por área",
       ["Área", "Quantidade"],
       atendimentosPorArea.length
@@ -444,7 +307,7 @@ const handleExportarPDF = async () => {
     );
 
     // 4. Atendimentos por tipo
-    adicionarSecao(
+    pdf.adicionarSecao(
       "4. Atendimentos por tipo",
       ["Tipo de atendimento", "Quantidade"],
       atendimentosPorTipo.length
@@ -456,7 +319,7 @@ const handleExportarPDF = async () => {
     );
 
     // 5. Cotações por situação
-    adicionarSecao(
+    pdf.adicionarSecao(
       "5. Cotações por situação",
       ["Status", "Quantidade"],
       cotacoesPorStatus.length
@@ -468,7 +331,7 @@ const handleExportarPDF = async () => {
     );
 
     // 6. Ordens por situação
-    adicionarSecao(
+    pdf.adicionarSecao(
       "6. Ordens por situação",
       ["Status", "Quantidade"],
       ordensPorStatus.length
@@ -480,7 +343,7 @@ const handleExportarPDF = async () => {
     );
 
     // 7. Divergências
-    adicionarSecao(
+    pdf.adicionarSecao(
       "7. Divergências registradas",
       ["Tipo", "Descrição", "Identificada em", "Status"],
       divergencias.length
@@ -488,10 +351,7 @@ const handleExportarPDF = async () => {
             String(item.tipo || "—"),
             String(item.descricao || "—"),
             item.identificado_em
-              ? format(
-                  new Date(item.identificado_em),
-                  "dd/MM/yyyy HH:mm",
-                )
+              ? format(new Date(item.identificado_em), "dd/MM/yyyy HH:mm")
               : "—",
             String(STATUS_LABELS[item.status] || item.status || "—"),
           ])
@@ -499,7 +359,7 @@ const handleExportarPDF = async () => {
     );
 
     // 8. Cancelamentos
-    adicionarSecao(
+    pdf.adicionarSecao(
       "8. Solicitações de cancelamento",
       [
         "Tipo de ordem",
@@ -529,41 +389,13 @@ const handleExportarPDF = async () => {
         : [["Nenhum cancelamento registrado.", "—", "—", "—", "—"]],
     );
 
-    // Rodapé em todas as páginas
-    const totalPaginas = doc.getNumberOfPages();
-
-    for (let pagina = 1; pagina <= totalPaginas; pagina++) {
-      doc.setPage(pagina);
-
-      doc.setDrawColor(203, 213, 225);
-      doc.setLineWidth(0.2);
-      doc.line(14, 283, 196, 283);
-
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(7);
-      doc.setTextColor(100, 116, 139);
-
-      doc.text(
-        "SIG-LBCC — Documento gerado eletronicamente para consulta e controle interno.",
-        105,
-        288,
-        { align: "center" },
-      );
-
-      doc.text(
-        `Página ${pagina} de ${totalPaginas}`,
-        196,
-        293,
-        { align: "right" },
-      );
-    }
-
-    doc.save(`Relatorio_${periodoInicio}_${periodoFim}.pdf`);
+    pdf.salvar(`Relatorio_${periodoInicio}_${periodoFim}.pdf`);
   } catch (error) {
     console.error("Erro ao gerar PDF:", error);
     alert("Não foi possível gerar o PDF. Verifique o console para mais detalhes.");
   }
 };
+
 
 const handleImprimir = () => {
   window.print();
