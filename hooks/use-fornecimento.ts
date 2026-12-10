@@ -6,16 +6,20 @@ import {
     useQueryClient,
 } from "@tanstack/react-query";
 
+
 import {
     listarOrdensDeFornecimento,
     obterOrdemDeFornecimento,
     gerarOrdensDeFornecimento,
     confirmarRecebimentoOrdemDeFornecimento,
     reenviarEmailOrdemDeFornecimento,
+    reenviarReciboFinalizacaoOrdemDeFornecimento,
     finalizarOrdemDeFornecimento,
     atualizarPrazoOrdemDeFornecimento,
     listarGestoresResponsaveis,
+    atualizarObservacoesOrdemDeFornecimento,
 } from "@/services/fornecimento-service";
+
 import {
     obterLembreteFornecedor,
     reenviarLembreteFornecedor,
@@ -126,13 +130,19 @@ export function useFinalizarOrdemDeFornecimento() {
         },
     });
 
+    const payload = (mutation.error as {
+        response?: { data?: { divergencias?: Array<{ id: string; tipo: string; descricao: string; status: string }>; itens_pendentes?: Array<{ item_id: string; descricao: string; saldo: number }> } };
+    } | null)?.response?.data;
+
     return {
         finalizar: mutation.mutateAsync,
         isFinalizing: mutation.isPending,
         error:
             mutation.error instanceof Error
                 ? mutation.error.message
-                : mutation.error ?? null,
+                : mutation.error ? String(mutation.error) : null,
+        divergencias: payload?.divergencias ?? [],
+        itensPendentes: payload?.itens_pendentes ?? [],
     };
 }
 
@@ -232,5 +242,67 @@ export function useGestoresResponsaveis() {
         gestores: query.data ?? [],
         isLoading: query.isLoading,
         error: query.error instanceof Error ? query.error.message : query.error ?? null,
+    };
+}
+
+export function useAtualizarObservacoesOrdemDeFornecimento() {
+    const queryClient = useQueryClient();
+
+    const mutation = useMutation({
+        mutationFn: ({
+            id,
+            observacoes,
+        }: {
+            id: string;
+            observacoes: string | null;
+        }) => atualizarObservacoesOrdemDeFornecimento(id, observacoes),
+
+        onSuccess: async (_data, variables) => {
+            await Promise.all([
+                queryClient.invalidateQueries({
+                    queryKey: ["fornecimento"],
+                }),
+                queryClient.invalidateQueries({
+                    queryKey: ["fornecimento", variables.id],
+                }),
+            ]);
+        },
+    });
+
+    return {
+        atualizarObservacoes: mutation.mutateAsync,
+        isUpdating: mutation.isPending,
+        error:
+            mutation.error instanceof Error
+                ? mutation.error.message
+                : mutation.error ?? null,
+    };
+}
+
+export function useReenviarReciboFinalizacaoOrdemDeFornecimento() {
+    const queryClient = useQueryClient();
+
+    const mutation = useMutation({
+        mutationFn: (id: string) =>
+            reenviarReciboFinalizacaoOrdemDeFornecimento(id),
+
+        onSuccess: (_resultado, id) => {
+            queryClient.invalidateQueries({
+                queryKey: ["fornecimento"],
+            });
+
+            queryClient.invalidateQueries({
+                queryKey: ["fornecimento", id],
+            });
+        },
+    });
+
+    return {
+        reenviarRecibo: mutation.mutateAsync,
+        isReenviandoRecibo: mutation.isPending,
+        error:
+            mutation.error instanceof Error
+                ? mutation.error.message
+                : mutation.error ?? null,
     };
 }

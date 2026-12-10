@@ -55,6 +55,15 @@ import { useCotacoes } from "@/hooks/use-cotacoes";
 
 import type { Cotacao } from "@/types";
 
+function obterDataLocalISO(): string {
+  const hoje = new Date();
+  const ano = hoje.getFullYear();
+  const mes = String(hoje.getMonth() + 1).padStart(2, "0");
+  const dia = String(hoje.getDate()).padStart(2, "0");
+
+  return `${ano}-${mes}-${dia}`;
+}
+
 interface CotacaoFormProps {
   cotacao?: Cotacao;
   isEditing?: boolean;
@@ -179,14 +188,20 @@ export function CotacaoForm({
   );
 
   const produtosParaSelecao = useMemo(
-    () =>
-      produtos.filter(
-        (p) =>
-          p.ativo !== false ||
-          produtosVinculadosIds.has(p.id),
-      ),
-    [produtos, produtosVinculadosIds],
-  );
+  () =>
+    produtos.filter((produto) => {
+      const ativoOuJaVinculado =
+        produto.ativo !== false ||
+        produtosVinculadosIds.has(produto.id);
+
+      const pertenceArea =
+        !areaId ||
+        (produto.areas_ids ?? []).includes(areaId);
+
+      return ativoOuJaVinculado && pertenceArea;
+    }),
+  [produtos, produtosVinculadosIds, areaId],
+);
 
   const produtosPorId = useMemo(
     () =>
@@ -207,6 +222,35 @@ export function CotacaoForm({
     setPacienteId("");
     setPacienteBusca("");
   };
+
+  const handleSelecionarArea = (novaAreaId: string) => {
+  setAreaId(novaAreaId);
+
+  setItens((atuais) =>
+    atuais.map((item) => {
+      if (!item.produtoId) {
+        return item;
+      }
+
+      const produto = produtos.find(
+        (p) => p.id === item.produtoId,
+      );
+
+      const pertenceArea =
+        (produto?.areas_ids ?? []).includes(novaAreaId);
+
+      if (pertenceArea) {
+        return item;
+      }
+
+      return {
+        ...item,
+        produtoId: undefined,
+        descricao: "",
+      };
+    }),
+  );
+};
 
   const handleAddRow = () => {
     setItens([
@@ -282,6 +326,10 @@ export function CotacaoForm({
 
     if (!dataValidade) {
       return "Informe a data de validade.";
+    }
+
+    if (dataValidade < obterDataLocalISO()) {
+      return "A data de validade deve ser igual ou posterior à data atual.";
     }
 
     if (itens.length === 0) {
@@ -515,7 +563,7 @@ export function CotacaoForm({
 
               <Select
                 value={areaId}
-                onValueChange={setAreaId}
+                onValueChange={handleSelecionarArea}
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Selecione uma área..." />
@@ -557,11 +605,10 @@ export function CotacaoForm({
 
               <Input
                 type="date"
+                min={obterDataLocalISO()}
                 value={dataValidade}
                 onChange={(e) =>
-                  setDataValidade(
-                    e.target.value,
-                  )
+                  setDataValidade(e.target.value)
                 }
               />
             </Field>

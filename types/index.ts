@@ -1,4 +1,5 @@
-// Enums
+
+ // Enums
 export enum PerfilUsuario {
   OPERADOR = "operador",
   GESTOR = "gestor",
@@ -40,6 +41,7 @@ export enum StatusPaciente {
 }
 
 export enum StatusCotacao {
+  RASCUNHO = "rascunho",
   ABERTA = "aberta",
   EM_ANDAMENTO = "em_andamento",
   PRONTA_PARA_ANALISE = "pronta_para_analise",
@@ -124,11 +126,14 @@ export interface Endereco {
   cep: string;
 }
 
+export type TipoOrdem = "OF" | "OT" | "AMBOS";
+
 export interface AreaAtendimento {
   id: string;
   nome: string;
   descricao: string;
   ativa: boolean;
+  tipo_ordem: TipoOrdem;
 }
 
 export interface ApiAreaDTO {
@@ -136,6 +141,7 @@ export interface ApiAreaDTO {
   nome: string;
   descricao: string;
   ativa: boolean;
+  tipo_ordem?: TipoOrdem;
   created_at: string;
   updated_at: string;
 }
@@ -143,10 +149,10 @@ export interface ApiAreaDTO {
 export interface AreaCreateInput {
   nome: string;
   descricao: string;
+  tipo_ordem: TipoOrdem;
 }
 
-export type AreaUpdateInput =
-  Partial<AreaCreateInput>;
+export type AreaUpdateInput = Partial<AreaCreateInput>;
 
 export interface ApiFornecedorDTO {
   id: string;
@@ -157,6 +163,7 @@ export interface ApiFornecedorDTO {
   email?: string | null;
   ativo?: boolean;
   fornecedorTemVinculos?: boolean;
+  produtos_ids?: string[];
 }
 
 export interface Fornecedor {
@@ -168,6 +175,7 @@ export interface Fornecedor {
   email?: string;
   ativo: boolean;
   fornecedorTemVinculos?: boolean;
+  produtosIds?: string[];
 }
 
 export interface FornecedorCreateInput {
@@ -177,11 +185,12 @@ export interface FornecedorCreateInput {
   telefone?: string;
   email?: string;
   ativo?: boolean;
+  produtosIds?: string[];
 }
 
 export type FornecedorUpdateInput = Pick<
   FornecedorCreateInput,
-  "nomeFantasia" | "telefone" | "email"
+  "nomeFantasia" | "telefone" | "email" | "produtosIds"
 >;
 
 export interface ApiProdutoDTO {
@@ -192,6 +201,7 @@ export interface ApiProdutoDTO {
   ativo: boolean;
   created_at: string;
   updated_at: string;
+  areas_ids?: string[];
 }
 
 export interface Produto {
@@ -206,6 +216,7 @@ export interface Produto {
   precoReferencia?: number;
   referenciaPreco?: number;
   fornecedorId?: string;
+  areas_ids?: string[];
 }
 
 // =========================
@@ -246,7 +257,11 @@ export interface Cotacao {
    * Motivo informado quando a cotação é cancelada.
    */
   motivoCancelamento?: string | null;
-
+  /**
+   * Relacionamentos de recotação gerados após cancelamento de OF.
+   */
+  cotacaoOrigemId?: string | null;
+  ordemFornecimentoOrigemId?: string | null;
   /**
    * Eixo separado do status de progresso.
    * Cotação inativa não recebe orçamento novo.
@@ -336,6 +351,12 @@ export type TipoAtendimento =
   | "radioterapia"
   | "outro";
 
+export type StatusAtendimento =
+  | "registrado"
+  | "em_andamento"
+  | "concluido"
+  | "cancelado";
+
 export const TIPOS_ATENDIMENTO: TipoAtendimento[] = [
   "consulta",
   "exame",
@@ -349,12 +370,18 @@ export const TIPOS_ATENDIMENTO: TipoAtendimento[] = [
 export interface Atendimento {
   id: string;
   pacienteId: string;
+  areaId?: string;
+  areaNome?: string;
   tipo: TipoAtendimento;
+  status: StatusAtendimento;
   dataAtendimento: string;
   descricao: string;
+  observacoes?: string | null;
+  transporte?: string | null;
   criadoEm: string;
   atualizadoEm?: string;
   pacienteNome?: string;
+  areaNome?: string;
   criadoPorNome?: string;
 }
 
@@ -370,13 +397,15 @@ export interface HistoricoPaciente {
 
 export interface AtendimentoCreateInput {
   pacienteId: string;
+  areaId?: string | null;
   tipo: TipoAtendimento;
   dataAtendimento: string;
   descricao: string;
+  transporte?: string | null;
+  status?: StatusAtendimento;
 }
 
-export type AtendimentoUpdateInput =
-  AtendimentoCreateInput;
+export type AtendimentoUpdateInput = AtendimentoCreateInput;
 
 export interface Documento {
   id: string;
@@ -399,13 +428,12 @@ export type PacienteFormData = Omit<
 
 export type CotacaoFormData = Omit<
   Cotacao,
-  "id" | "criadoEm" | "atualizadoEm" | "status" | "itens"
+  "id" | "criadoEm" | "atualizadoEm" | "status" | "itens" | "cotacaoOrigemId" | "ordemFornecimentoOrigemId"
 > & {
   itens: Omit<ItemCotacao, "id">[];
 };
 
-export type AtendimentoFormData =
-  AtendimentoCreateInput;
+export type AtendimentoFormData = AtendimentoCreateInput;
 
 // =========================
 // TYPES PARA FILTROS
@@ -426,6 +454,7 @@ export interface FiltroCotacao {
 
 export interface FiltroAtendimento {
   pacienteId?: string;
+  areaId?: string;
   tipo?: TipoAtendimento;
   periodoInicio?: string;
   periodoFim?: string;

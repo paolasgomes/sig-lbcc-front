@@ -3,12 +3,16 @@
 import { use, useMemo, useState } from "react";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-
 import { DashboardLayout } from "@/components/layout/dashboard-layout";
-import { useCotacao } from "@/hooks/use-cotacoes";
+import {
+  useCotacao,
+  useCotacoes,
+} from "@/hooks/use-cotacoes";
 import { useProdutos } from "@/hooks/use-produtos";
 import { useUsuario } from "@/hooks/use-usuario";
 import { ROLES_ATENDIMENTOS_E_COTACOES } from "@/lib/access-control";
+import { EmissaoOrdemTransporte } from "@/components/transporte/emissao-ordem-transporte";
+
 
 import {
   isCotacaoVencida,
@@ -64,7 +68,6 @@ import {
   FileText,
   AlertTriangle,
   XCircle,
-  Trophy,
   Plus,
 } from "lucide-react";
 
@@ -141,6 +144,7 @@ export default function CotacaoDetailPage({
     isEscolhendoVencedor,
   } = useCotacao(id);
 
+  const { cotacoes } = useCotacoes();
   const { isGestor } = useUsuario();
   const { produtos } = useProdutos();
 
@@ -155,7 +159,16 @@ export default function CotacaoDetailPage({
       (ordem) =>
         ordem.cotacao_id === cotacao?.id,
     );
+const cotacoesSubstitutas = cotacoes.filter(
+  (item) => item.cotacaoOrigemId === cotacao?.id,
+);
 
+const possuiHistoricoCotacao =
+  Boolean(
+    cotacao?.cotacaoOrigemId ||
+    cotacao?.ordemFornecimentoOrigemId ||
+    cotacoesSubstitutas.length > 0
+  );
   const [actionError, setActionError] =
     useState<string | null>(null);
 
@@ -204,6 +217,22 @@ export default function CotacaoDetailPage({
   const bloqueada =
     cotacao.status === "finalizada" ||
     cotacao.status === "cancelada";
+
+  const cotacaoExpirada =
+    isCotacaoVencida(cotacao.dataValidade);
+const isTransporteUrbano =
+  cotacao.areaNome
+    ?.trim()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase() === "transporte urbano";
+
+  const podeGerarOrdem =
+  cotacao.status === "finalizada" &&
+  !cotacaoExpirada &&
+  !!cotacao.pacienteId &&
+  !!cotacao.areaId &&
+  !isTransporteUrbano;
 
   const podeMutarOrcamento =
     isGestor &&
@@ -345,8 +374,8 @@ export default function CotacaoDetailPage({
             <div className="flex flex-wrap gap-2">
 
               {/* Gerar Ordem de Fornecimento */}
-              {cotacao.status ===
-                "finalizada" && (
+              {cotacao.status === "finalizada" &&
+  !isTransporteUrbano &&  (
                 ordemDeFornecimento ? (
                   <Button
                     variant="outline"
@@ -360,14 +389,11 @@ export default function CotacaoDetailPage({
                     </Link>
                   </Button>
                 ) : (
+                podeGerarOrdem ? (
                   <Button
                     variant="outline"
-                    onClick={
-                      handleGerarOrdem
-                    }
-                    disabled={
-                      isGenerating
-                    }
+                    onClick={handleGerarOrdem}
+                    disabled={isGenerating}
                   >
                     <FileText className="mr-2 h-4 w-4" />
 
@@ -375,7 +401,16 @@ export default function CotacaoDetailPage({
                       ? "Gerando..."
                       : "Gerar Ordem de Fornecimento"}
                   </Button>
+                ) : (
+                  <Button
+                    variant="outline"
+                    disabled
+                  >
+                    <FileText className="mr-2 h-4 w-4" />
+                    Cotação vencida ou incompleta
+                  </Button>
                 )
+              )
               )}
 
               {/* Editar */}
@@ -508,8 +543,11 @@ export default function CotacaoDetailPage({
             </AlertTitle>
 
             <AlertDescription>
-              A data de validade desta cotação
-              já foi ultrapassada.
+              <AlertDescription>
+                A data de validade desta cotação já foi ultrapassada.
+                Atualize a validade para adicionar fornecedores ou definir
+                um fornecedor vencedor.
+              </AlertDescription>
             </AlertDescription>
           </Alert>
         )}
@@ -533,6 +571,15 @@ export default function CotacaoDetailPage({
             </AlertDescription>
           </Alert>
         )}
+        {/* RF_F11 - Ordem de Transporte */}
+        {isGestor &&
+  cotacao.status === "finalizada" &&
+  !cotacaoExpirada &&
+  isTransporteUrbano && (
+    <EmissaoOrdemTransporte
+      cotacaoId={cotacao.id}
+    />
+  )}
 
         {/* Informações gerais */}
         <Card>
@@ -607,6 +654,72 @@ export default function CotacaoDetailPage({
           </CardContent>
         </Card>
 
+{/* RF_S3 - Histórico e relacionamentos da cotação */}
+{possuiHistoricoCotacao && (
+  <Card>
+    <CardHeader>
+      <CardTitle>
+        Histórico da cotação
+      </CardTitle>
+      <CardDescription>
+        Relações entre esta cotação, sua origem e eventuais substituições.
+      </CardDescription>
+    </CardHeader>
+
+    <CardContent className="space-y-4">
+      {cotacao.cotacaoOrigemId && (
+        <div className="flex flex-col gap-1">
+          <span className="text-sm text-muted-foreground">
+            Cotação original
+          </span>
+
+          <Link
+            href={`/cotacoes/${cotacao.cotacaoOrigemId}`}
+            className="font-medium text-primary hover:underline"
+          >
+            Consultar cotação original
+          </Link>
+        </div>
+      )}
+
+      {cotacao.ordemFornecimentoOrigemId && (
+        <div className="flex flex-col gap-1">
+          <span className="text-sm text-muted-foreground">
+            Ordem de fornecimento que originou a recotação
+          </span>
+
+          <Link
+            href={`/fornecimento/${cotacao.ordemFornecimentoOrigemId}`}
+            className="font-medium text-primary hover:underline"
+          >
+            Consultar ordem de fornecimento
+          </Link>
+        </div>
+      )}
+
+      {cotacoesSubstitutas.length > 0 && (
+        <div className="flex flex-col gap-2">
+          <span className="text-sm text-muted-foreground">
+            Cotações substitutas
+          </span>
+
+          {cotacoesSubstitutas.map((substituta) => (
+            <Link
+              key={substituta.id}
+              href={`/cotacoes/${substituta.id}`}
+              className="font-medium text-primary hover:underline"
+            >
+              {formatCotacaoNumero(substituta)}
+              {" — "}
+              {substituta.descricao}
+            </Link>
+          ))}
+        </div>
+      )}
+    </CardContent>
+  </Card>
+)}
+
         {/* Itens */}
         <Card>
           <CardHeader>
@@ -628,7 +741,7 @@ export default function CotacaoDetailPage({
       item.orcamentos ?? [];
 
     const podeDefinirVencedor =
-      orcamentos.length >= 3;
+      orcamentos.length >= 3 && !vencida;
 
     const formularioAberto =
       item.id === itemOrcamentoAberto;
@@ -805,9 +918,11 @@ export default function CotacaoDetailPage({
 
                 {/* Formulário de novo orçamento */}
                 {podeMutarOrcamento &&
+                  !vencida &&
                   item.id &&
                   formularioAberto && (
                     <LancarOrcamentoInline
+                      produtoId={item.produtoId ?? ""}
                       disabled={
                         !podeMutarOrcamento
                       }
@@ -859,6 +974,7 @@ export default function CotacaoDetailPage({
 
                 {/* Botão para lançar orçamento */}
                 {podeMutarOrcamento &&
+                  !vencida &&
                   item.id &&
                   !formularioAberto && (
                     <TableRow className="hover:bg-transparent">

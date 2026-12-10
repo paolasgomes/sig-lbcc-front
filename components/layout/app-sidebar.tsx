@@ -1,3 +1,4 @@
+﻿
 "use client";
 
 import Link from "next/link";
@@ -13,7 +14,8 @@ import {
   CalendarDays,
   Bell,
   Activity,
-  // BarChart3,
+  AlertTriangle,
+  BarChart3,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/auth-context";
@@ -22,6 +24,7 @@ import {
   ROLES_ATENDIMENTOS_E_COTACOES,
   ROLES_GESTAO_COMPLETA,
   PERFIS_DASHBOARD_PACIENTES,
+  ROLES_ORDEM_FORNECIMENTO,
   PERFIS_GESTAO_BASE,
   usuarioTemAcessoAoModulo,
 } from "@/lib/access-control";
@@ -68,11 +71,17 @@ const navItems: NavItem[] = [
     allowedRoles: ROLES_ATENDIMENTOS_E_COTACOES,
   },
   {
-  label: "Ordem de Fornecimento",
-  href: "/fornecimento",
-  icon: FileText,
-  allowedRoles: ROLES_ATENDIMENTOS_E_COTACOES,
-},
+    label: "Ordens",
+    href: "/fornecimento",
+    icon: FileText,
+    allowedRoles: ROLES_ORDEM_FORNECIMENTO,
+  },
+  {
+    label: "Divergências e Cancelamentos",
+    href: "/divergencias",
+    icon: AlertTriangle,
+    allowedRoles: ROLES_ORDEM_FORNECIMENTO,
+  },
   {
     label: "Áreas",
     href: "/areas",
@@ -108,12 +117,12 @@ const navItems: NavItem[] = [
     icon: Activity,
     perfilMinimo: [PerfilUsuario.GESTOR],
   },
-  // {
-  //   label: "Relatórios",
-  //   href: "/relatorios",
-  //   icon: BarChart3,
-  //   allowedRoles: ROLES_GESTAO_COMPLETA,
-  // },
+  {
+    label: "Relatórios",
+    href: "/relatorios",
+    icon: BarChart3,
+    allowedRoles: ROLES_GESTAO_COMPLETA,
+  },
 ];
 
 export function AppSidebar() {
@@ -130,7 +139,7 @@ export function AppSidebar() {
   return (
     <aside className="flex h-screen w-64 flex-col bg-sidebar text-sidebar-foreground">
       <div className="flex h-16 items-center gap-3 border-b border-sidebar-border px-6">
-        <div className="flex items-center justify-center rounded-xl mx-auto">
+        <div className="mx-auto flex items-center justify-center rounded-xl">
           <Image
             src={Logo}
             alt="Logo LBCC"
